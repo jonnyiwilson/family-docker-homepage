@@ -1,0 +1,131 @@
+# Everything reuses the Homepage image, so there is nothing extra to build or install.
+x-panel: &panel
+  image: ghcr.io/gethomepage/homepage:latest
+  restart: unless-stopped
+  user: "1000:1000"
+  init: true
+  mem_limit: 256m
+  healthcheck:
+    disable: true
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    ports: ["${PORT:-80}:3000"]
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: ${DASHBOARD_HOSTS}
+    volumes:
+      - ./config:/app/config
+    depends_on: [docker-proxy]
+
+  # Lets the dashboard see which containers are running. It can't start, stop or change anything.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment: { CONTAINERS: 1, POST: 0 }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+
+  # Builds the page, and measures storage once a day if you switch that on. No network access.
+  builder:
+    <<: *panel
+    network_mode: none
+    entrypoint: ["sh", "-c", "while :; do node /app/nas-usage/scan.js; sleep 86400; done"]
+    environment: { TZ: "${TZ}" }
+    volumes:
+      - ${STORAGE_PATH:-./empty}:/mnt/media-nas:ro
+      - ./nas-usage:/app/nas-usage:ro
+      - ./energy:/app/energy:ro
+      - ./network:/app/network:ro
+      - ./home:/app/home:ro
+      - ./views:/app/views:ro
+      - ./site:/app/site:ro
+      - ./data/storage:/history
+      - ./config/custom.js:/out/custom.js
+
+  # Health checks, lights and what's playing
+  home:
+    <<: *panel
+    entrypoint: ["node", "--disable-warning=ExperimentalWarning", "/app/home/server.js"]
+    ports: ["3013:3013"]
+    environment:
+      TZ: ${TZ}
+      DASHBOARD_HOSTS: ${DASHBOARD_HOSTS}
+      DOCKER: http://docker-proxy:2375
+      NETWORK_URL: http://network:3012/network.json
+      PLEX_URL: ${PLEX_URL:-}
+      PLEX_TOKEN: ${PLEX_TOKEN:-}
+      HA_URL: ${HA_URL:-}
+      LIGHT_WEBHOOK: ${LIGHT_WEBHOOK:-}
+      TV_WEBHOOK: ${TV_WEBHOOK:-}
+    volumes:
+      - ./home:/app/home:ro
+      - ./alerts:/app/alerts:ro
+      - ./site:/app/site:ro
+      - ./config/services.yaml:/app/config/services.yaml:ro
+      - ./data/home:/data
+      - ${HA_CONFIG:-./empty}:/ha:ro
+
+  # Weather, calendars, films and TV
+  today:
+    <<: *panel
+    entrypoint: ["node", "/app/today/server.mjs"]
+    ports: ["3011:3011"]
+    environment:
+      TZ: ${TZ}
+      DASHBOARD_HOSTS: ${DASHBOARD_HOSTS}
+      APPS_HOST: ${SERVER_IP}
+      TODAY_LAT: ${LAT}
+      TODAY_LON: ${LON}
+      CALENDAR_ICS_URLS: ${CALENDAR_ICS_URLS:-}
+      PLEX_URL: ${PLEX_URL:-}
+      PLEX_TOKEN: ${PLEX_TOKEN:-}
+      RADARR_KEY: ${RADARR_KEY:-}
+      SONARR_KEY: ${SONARR_KEY:-}
+    volumes:
+      - ./today:/app/today:ro
+      - ./site:/app/site:ro
+
+  # Optional: docker compose --profile energy up -d
+  energy:
+    <<: *panel
+    profiles: [energy]
+    entrypoint: ["node", "--disable-warning=ExperimentalWarning", "/app/energy/server.js"]
+    ports: ["3010:3010"]
+    environment: { TZ: "${TZ}", DASHBOARD_HOSTS: "${DASHBOARD_HOSTS}" }
+    volumes:
+      - ./energy:/app/energy:ro
+      - ./site:/app/site:ro
+      - ${HA_CONFIG:-./empty}:/ha:ro
+
+  # Optional, BT Smart Hub only: docker compose --profile network up -d
+  network:
+    <<: *panel
+    profiles: [network]
+    entrypoint: ["node", "--disable-warning=ExperimentalWarning", "/app/network/server.js"]
+    ports: ["3012:3012"]
+    environment: { TZ: "${TZ}", HUB: "${HUB}", DASHBOARD_HOSTS: "${DASHBOARD_HOSTS}" }
+    volumes:
+      - ./network:/app/network:ro
+      - ./data/network:/data
+
+  # Optional phone alerts: docker compose --profile alerts up -d
+  alerts:
+    <<: *panel
+    profiles: [alerts]
+    entrypoint: ["node", "--disable-warning=ExperimentalWarning", "/app/alerts/server.js"]
+    environment:
+      TZ: ${TZ}
+      HA_URL: ${HA_URL:-}
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+      PHONE: ${PHONE:-}
+      DOCKER: http://docker-proxy:2375
+      NETWORK_URL: http://network:3012/network.json
+      TODAY_URL: http://today:3011/today.json
+      ENERGY_URL: http://energy:3010/energy.json
+    volumes:
+      - ./alerts:/app/alerts:ro
+      - ./site:/app/site:ro
+      - ./data/alerts:/data
+      - ${HA_CONFIG:-./empty}:/ha:ro
+      - ${STORAGE_PATH:-./empty}:/mnt/media-nas:ro

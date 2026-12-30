@@ -1,0 +1,23 @@
+# Your apps. The names here are what "quick" in site/site.json refers to.
+# "container" gives each card a real status. Remove it if the app isn't in Docker.
+- Media:
+    - Plex:
+        icon: plex.svg
+        href: http://192.168.1.10:32400/web
+        description: Films and TV
+        server: local
+        container: plex
+- Photos & Files:
+    - Immich:
+        icon: immich.svg
+        href: http://192.168.1.10:2283
+        description: Photo library
+        server: local
+        container: immich_server
+- Home:
+    - Home Assistant:
+        icon: home-assistant.svg
+        href: http://192.168.1.10:8123
+        description: Smart home
+        server: local
+        container: homeassistant

@@ -1,0 +1,18 @@
+{
+  "name": "Our Home",
+  "features": { "weather": true, "calendar": false, "media": false, "lights": false, "energy": false, "network": false, "storage": false },
+  "quick": [["Plex", "Films & TV"], ["Immich", "Family photos"], ["Home Assistant", "Smart home"]],
+  "hideEvents": ["private"],
+  "personCalendars": ["Alex", "Sam"],
+  "folderLabels": {},
+  "addresses": { "home": "192.168.1.10", "away": "100.64.0.10" },
+  "rooms": [
+    { "name": "Living room", "tv": true, "lights": { "light.example_lamp": "Lamp" } },
+    { "name": "Kitchen", "lights": { "light.example_kitchen": "Main light" } }
+  ],
+  "kidsLibraries": "^(kids|children)",
+  "storageCheck": "Media",
+  "servers": {
+    "main": { "name": "docker-server", "about": "Runs all your apps", "disks": { "System": "/data" } }
+  }
+}

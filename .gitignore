@@ -1,0 +1,12 @@
+# Your private settings and data. Only the .example files belong in Git.
+.env
+.env.*
+!.env.example
+site/site.json
+config/services.yaml
+config/custom.js
+config/logs/
+alerts/settings.json
+network/names.json
+data/
+empty/

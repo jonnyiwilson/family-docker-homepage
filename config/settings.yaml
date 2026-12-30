@@ -1,0 +1,10 @@
+title: Our Home
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+layout:
+  Media: { style: row, columns: 4 }
+  Photos & Files: { style: row, columns: 4 }
+  Home: { style: row, columns: 4 }

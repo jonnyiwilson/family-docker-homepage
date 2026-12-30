@@ -1,0 +1,11 @@
+{
+  "heater": { "on": true, "afterHours": 3, "remindEveryHours": 12 },
+  "washer": { "on": true },
+  "cost": { "on": true, "pounds": 6 },
+  "nas": { "on": true, "percent": 85 },
+  "apps": { "on": true, "afterMinutes": 5 },
+  "newDevice": { "on": true },
+  "noReadings": { "on": true, "afterHours": 2 },
+  "morning": { "on": true, "hour": 7 },
+  "quiet": { "from": 22, "to": 7 }
+}
